@@ -1,0 +1,10 @@
+{
+  "description": "A Christian community platform for sharing testimonies, reading Scripture, finding churches, and connecting through prayer, forums, and church groups.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}

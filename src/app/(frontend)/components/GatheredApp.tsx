@@ -244,12 +244,18 @@ function UniversalMenu({
   loggedIn,
   openLogin,
   openAction,
+  user,
+  premium,
+  logout,
 }: {
   close: () => void
   go: (page: Page) => void
   loggedIn: boolean
   openLogin: () => void
   openAction: (action: Action) => void
+  user: User | null
+  premium: boolean
+  logout: () => void
 }) {
   const navigate = (page: Page, requiresAccount = false) => {
     close()
@@ -271,18 +277,10 @@ function UniversalMenu({
         </header>
         <p className="overline">Explore</p>
         <nav>
-          <button onClick={() => navigate('landing')}>
-            Home <span>Gathered</span>
-          </button>
-          <button onClick={() => navigate('discover')}>
-            Discover <span>Public stories and churches</span>
-          </button>
-          <button onClick={() => navigate('bible', true)}>
-            Read the Bible <span>Scripture, saves and notes</span>
-          </button>
-          <button onClick={() => navigate('pricing')}>
-            Plans and pricing <span>Individual and church</span>
-          </button>
+          <button onClick={() => navigate('landing')}>Home</button>
+          <button onClick={() => navigate('discover')}>Discover</button>
+          <button onClick={() => navigate('bible', true)}>Read the Bible</button>
+          <button onClick={() => navigate('pricing')}>Plans and pricing</button>
         </nav>
         <p className="overline">Your community</p>
         <nav>
@@ -307,16 +305,35 @@ function UniversalMenu({
           <button onClick={() => navigate('admin', true)}>Church admin</button>
         </nav>
         <footer>
-          {loggedIn ? (
-            <Button
-              variant="secondary"
-              onClick={() => {
-                close()
-                openAction('account')
-              }}
-            >
-              Your membership
-            </Button>
+          {loggedIn && user ? (
+            <div className="menu-account">
+              <div className="menu-account-info">
+                <div className="avatar">{initialsOf(user.name)}</div>
+                <div>
+                  <strong>{user.name || 'Your account'}</strong>
+                  {user.email && <small>{user.email}</small>}
+                  <span>{premium ? 'Premium membership' : 'Free account'}</span>
+                </div>
+              </div>
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  close()
+                  openAction('account')
+                }}
+              >
+                Your membership
+              </Button>
+              <button
+                className="underlink"
+                onClick={() => {
+                  close()
+                  logout()
+                }}
+              >
+                Log out
+              </button>
+            </div>
           ) : (
             <Button
               onClick={() => {
@@ -1315,16 +1332,12 @@ function AppShell({
   go,
   openAction,
   openMenu,
-  premium,
-  userName,
   children,
 }: {
   page: Page
   go: (p: Page) => void
   openAction: (a: Action) => void
   openMenu: () => void
-  premium: boolean
-  userName: string
   children: React.ReactNode
 }) {
   const nav = [
@@ -1336,27 +1349,10 @@ function AppShell({
   ] as [Page, string][]
   return (
     <div className="app-shell">
-      <aside className="side-nav">
-        <Brand onClick={() => go('home')} />
-        <nav>
-          {nav.map(([p, label]) => (
-            <button key={p} className={page === p ? 'active' : ''} onClick={() => go(p)}>
-              <span>{label.slice(0, 1)}</span>
-              {label}
-            </button>
-          ))}
-        </nav>
-        <button className="side-account" onClick={() => openAction('account')}>
-          <div className="avatar">{initialsOf(userName)}</div>
-          <div>
-            <strong>{userName || 'Your account'}</strong>
-            <span>{premium ? 'Premium membership' : 'Free account'}</span>
-          </div>
-        </button>
-      </aside>
       <div className="app-main">
         <header className="app-top">
           <MenuButton open={openMenu} />
+          <Brand onClick={() => go('home')} />
           <label className="global-search">
             Search Gathered
             <input placeholder="Verses, stories, churches…" />
@@ -1374,7 +1370,7 @@ function AppShell({
         {children}
       </div>
       <nav className="mobile-nav">
-        {nav.slice(0, 5).map(([p, label]) => (
+        {nav.map(([p, label]) => (
           <button key={p} className={page === p ? 'active' : ''} onClick={() => go(p)}>
             <b>{label[0]}</b>
             <span>{label}</span>
@@ -2415,6 +2411,11 @@ export default function App({
       setPendingAction(null)
     }
   }
+  const logout = () => {
+    setUser(null)
+    setPremium(false)
+    go('landing')
+  }
   const userName = user?.name ?? ''
 
   let content: React.ReactNode
@@ -2475,8 +2476,6 @@ export default function App({
           go={go}
           openAction={openAction}
           openMenu={() => setMenuOpen(true)}
-          premium={premium}
-          userName={userName}
         >
           {content}
         </AppShell>
@@ -2498,6 +2497,9 @@ export default function App({
           loggedIn={loggedIn}
           openLogin={login}
           openAction={openAction}
+          user={user}
+          premium={premium}
+          logout={logout}
         />
       )}
       {action && (

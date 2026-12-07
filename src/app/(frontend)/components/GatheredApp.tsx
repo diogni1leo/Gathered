@@ -11,6 +11,18 @@ import {
   type CurrencyCode,
   type PriceBook,
 } from '@/lib/currency'
+import {
+  AuthError,
+  authConfigured,
+  readSessionFromHash,
+  resendConfirmation,
+  restoreSession,
+  sendPasswordReset,
+  signIn,
+  signOut,
+  signUp,
+  updatePassword,
+} from '@/lib/supabase-auth'
 
 const heroImage = '/community-table.png'
 
@@ -1818,38 +1830,139 @@ function Admin({ openAction }: { openAction: (a: Action) => void }) {
   )
 }
 
+const SETUP_MESSAGE =
+  'Sign-in isn’t set up on this site yet. The Supabase settings are missing.'
+
 function LoginModal({
   close,
   complete,
   initialSignup,
+  resetMode = false,
 }: {
   close: () => void
   complete: (user: User) => void
   initialSignup: boolean
+  resetMode?: boolean
 }) {
   const [signup, setSignup] = useState(initialSignup)
-  const [step, setStep] = useState<'form' | 'age' | 'verify'>('form')
+  const [step, setStep] = useState<'form' | 'age' | 'verify' | 'forgot' | 'newpassword'>(
+    resetMode ? 'newpassword' : 'form',
+  )
   const [fullName, setFullName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
-  const finish = () => {
-    const fallback = email.split('@')[0] || ''
-    complete({ name: fullName.trim() || fallback, email })
-  }
-  const submit = () => {
+  const [info, setInfo] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  const messageOf = (problem: unknown) =>
+    problem instanceof Error ? problem.message : 'Something went wrong. Please try again.'
+
+  const submit = async () => {
+    setError('')
+    setInfo('')
     if (!email || !password) {
       setError('Enter both your email address and password.')
       return
     }
-    // Temporary check until Supabase Auth replaces this form.
-    if (!signup && password !== 'gathered') {
-      setError('That email or password doesn’t match. Please try again.')
+    if (!authConfigured()) {
+      setError(SETUP_MESSAGE)
       return
     }
-    setError('')
-    signup ? setStep('age') : finish()
+    if (signup) {
+      if (password.length < 8) {
+        setError('Choose a password with at least 8 characters.')
+        return
+      }
+      setStep('age')
+      return
+    }
+    setBusy(true)
+    try {
+      const session = await signIn(email.trim(), password)
+      complete({ name: session.user.name, email: session.user.email })
+    } catch (problem) {
+      if (problem instanceof AuthError && problem.code === 'email_not_confirmed') {
+        setStep('verify')
+        return
+      }
+      setError(messageOf(problem))
+    } finally {
+      setBusy(false)
+    }
   }
+
+  const createAccount = async () => {
+    setError('')
+    setBusy(true)
+    try {
+      const result = await signUp(email.trim(), password, fullName.trim())
+      if (result.session) {
+        complete({ name: result.session.user.name, email: result.session.user.email })
+      } else {
+        setStep('verify')
+      }
+    } catch (problem) {
+      setError(messageOf(problem))
+      setStep('form')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const resend = async () => {
+    setError('')
+    setInfo('')
+    setBusy(true)
+    try {
+      await resendConfirmation(email.trim())
+      setInfo('A fresh verification link was sent. Check your inbox and spam folder.')
+    } catch (problem) {
+      setError(messageOf(problem))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const sendReset = async () => {
+    setError('')
+    setInfo('')
+    if (!email) {
+      setError('Enter your email address first.')
+      return
+    }
+    if (!authConfigured()) {
+      setError(SETUP_MESSAGE)
+      return
+    }
+    setBusy(true)
+    try {
+      await sendPasswordReset(email.trim())
+      setInfo('If an account exists for that address, a reset link is on its way.')
+    } catch (problem) {
+      setError(messageOf(problem))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const saveNewPassword = async () => {
+    setError('')
+    if (password.length < 8) {
+      setError('Choose a password with at least 8 characters.')
+      return
+    }
+    setBusy(true)
+    try {
+      const user = await updatePassword(password)
+      complete({ name: user.name, email: user.email })
+    } catch (problem) {
+      setError(messageOf(problem))
+    } finally {
+      setBusy(false)
+    }
+  }
+
   return (
     <div className="modal-wrap" role="dialog" aria-modal="true">
       <button className="modal-scrim" onClick={close} aria-label="Close" />
@@ -1896,17 +2009,29 @@ function LoginModal({
               />
             </label>
             {error && <p className="error form-error">{error}</p>}
-            <Button onClick={submit}>{signup ? 'Continue' : 'Log in'}</Button>
+            <Button onClick={submit} disabled={busy}>
+              {busy ? 'Please wait…' : signup ? 'Continue' : 'Log in'}
+            </Button>
             {!signup && (
               <button
                 className="underlink"
-                onClick={() => setError('A reset link has been sent to your email.')}
+                onClick={() => {
+                  setError('')
+                  setInfo('')
+                  setStep('forgot')
+                }}
               >
                 Forgot your password?
               </button>
             )}
             <hr />
-            <button className="switch" onClick={() => setSignup(!signup)}>
+            <button
+              className="switch"
+              onClick={() => {
+                setError('')
+                setSignup(!signup)
+              }}
+            >
               {signup ? 'Already have an account? Log in' : 'New here? Create a free account'}
             </button>
           </>
@@ -1919,7 +2044,9 @@ function LoginModal({
               Gathered is for people aged 16 and over. This helps us keep community spaces safer and
               easier to moderate.
             </p>
-            <Button onClick={() => setStep('verify')}>Yes, I’m 16 or older</Button>
+            <Button onClick={createAccount} disabled={busy}>
+              {busy ? 'Creating your account…' : 'Yes, I’m 16 or older'}
+            </Button>
             <Button variant="secondary" onClick={close}>
               No, I’m not
             </Button>
@@ -1935,16 +2062,75 @@ function LoginModal({
             <p className="eyebrow">Check your inbox</p>
             <h2>Verify your email</h2>
             <p>
-              We sent a link to <strong>{email}</strong>. It expires in 30 minutes.
+              We sent a link to <strong>{email}</strong>. Open it to finish setting up your
+              account, then you’ll be signed in automatically. Check your spam folder if it
+              doesn’t arrive within a few minutes.
             </p>
-            <Button onClick={finish}>I’ve verified my email</Button>
+            <Button variant="secondary" onClick={resend} disabled={busy}>
+              {busy ? 'Sending…' : 'Send a new link'}
+            </Button>
             <button
               className="underlink"
-              onClick={() => setError('A fresh verification link was sent.')}
+              onClick={() => {
+                setError('')
+                setInfo('')
+                setSignup(false)
+                setStep('form')
+              }}
             >
-              Send a new link
+              Back to log in
             </button>
-            {error && <p className="valid">{error}</p>}
+            {info && <p className="valid">{info}</p>}
+            {error && <p className="error form-error">{error}</p>}
+          </>
+        )}
+        {step === 'forgot' && (
+          <>
+            <p className="eyebrow">Reset your password</p>
+            <h2>We’ll email you a link.</h2>
+            <label>
+              Email address
+              <input
+                type="email"
+                placeholder="you@example.com"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+              />
+            </label>
+            {error && <p className="error form-error">{error}</p>}
+            {info && <p className="valid">{info}</p>}
+            <Button onClick={sendReset} disabled={busy}>
+              {busy ? 'Sending…' : 'Send reset link'}
+            </Button>
+            <button
+              className="underlink"
+              onClick={() => {
+                setError('')
+                setInfo('')
+                setStep('form')
+              }}
+            >
+              Back to log in
+            </button>
+          </>
+        )}
+        {step === 'newpassword' && (
+          <>
+            <p className="eyebrow">Choose a new password</p>
+            <h2>Almost done.</h2>
+            <label>
+              New password
+              <input
+                type="password"
+                placeholder="At least 8 characters"
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+              />
+            </label>
+            {error && <p className="error form-error">{error}</p>}
+            <Button onClick={saveNewPassword} disabled={busy}>
+              {busy ? 'Saving…' : 'Save new password'}
+            </Button>
           </>
         )}
       </div>
@@ -2361,10 +2547,11 @@ export default function App({
   const [user, setUser] = useState<User | null>(null)
   const [premium, setPremium] = useState(false)
   const [billing, setBilling] = useState<Billing>('annual')
-  const [showLogin, setShowLogin] = useState<'login' | 'signup' | null>(null)
+  const [showLogin, setShowLogin] = useState<'login' | 'signup' | 'reset' | null>(null)
   const [action, setAction] = useState<Action | null>(null)
   const [pendingAction, setPendingAction] = useState<Action | null>(null)
   const [menuOpen, setMenuOpen] = useState(false)
+  const [authNotice, setAuthNotice] = useState('')
   const [code, setCodeState] = useState<CurrencyCode>(initialCurrency)
   const loggedIn = user !== null
   const publicPages: Page[] = ['landing', 'pricing', 'checkout']
@@ -2376,6 +2563,35 @@ export default function App({
       if (saved && availableCurrencies().includes(saved)) setCodeState(saved)
     } catch {
       // storage can be blocked; the detected currency is used instead
+    }
+  }, [])
+
+  // Pick up a sign-in from an email link, or restore a saved session.
+  useEffect(() => {
+    let cancelled = false
+    const run = async () => {
+      const fromLink = await readSessionFromHash()
+      if (cancelled) return
+      if (fromLink?.error) setAuthNotice(fromLink.error)
+      if (fromLink?.session) {
+        setUser({ name: fromLink.session.user.name, email: fromLink.session.user.email })
+        if (fromLink.type === 'recovery') {
+          setShowLogin('reset')
+        } else {
+          setAuthNotice('Your email is confirmed. Welcome to Gathered.')
+          setPage('home')
+        }
+        return
+      }
+      const saved = await restoreSession()
+      if (!cancelled && saved) {
+        setUser({ name: saved.user.name, email: saved.user.email })
+        setPage('home')
+      }
+    }
+    void run()
+    return () => {
+      cancelled = true
     }
   }, [])
 
@@ -2412,6 +2628,7 @@ export default function App({
     }
   }
   const logout = () => {
+    void signOut()
     setUser(null)
     setPremium(false)
     go('landing')
@@ -2459,6 +2676,12 @@ export default function App({
   }
   return (
     <CurrencyContext.Provider value={currencyValue}>
+      {authNotice && (
+        <div className="notice page-width">
+          <span>{authNotice}</span>
+          <button onClick={() => setAuthNotice('')}>Dismiss</button>
+        </div>
+      )}
       {usePublicHeader && (
         <PublicHeader
           page={page}
@@ -2488,6 +2711,7 @@ export default function App({
           }}
           complete={completeLogin}
           initialSignup={showLogin === 'signup'}
+          resetMode={showLogin === 'reset'}
         />
       )}
       {menuOpen && (

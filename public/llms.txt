@@ -1,0 +1,14 @@
+# Gathered
+
+> Gathered is a Christian community app for South Africa. People share testimonies, read Scripture, find a church near them and join their church's private group.
+
+## Key pages
+- [Find a church near you](/discover): search the church directory by location, suburb or postcode
+- [Church directory](/churches): approved churches with address, denomination and service times
+- [Plans and pricing](/pricing): free to join; Premium for individuals; per-member plans for churches
+- [FAQ](/faq): short answers about cost, privacy, age and how to add a church
+
+## Facts
+- Audience: Christian believers and churches, aged 16 and over
+- Location focus: South Africa (prices shown in rand, with USD, GBP and EUR available)
+- Free to join; reading testimonies and searching for a church are free

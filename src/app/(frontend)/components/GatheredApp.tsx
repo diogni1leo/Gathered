@@ -381,7 +381,7 @@ function PublicHeader({
       <Brand onClick={() => go('landing')} />
       <nav>
         <button className={page === 'discover' ? 'active' : ''} onClick={() => go('discover')}>
-          Discover
+          Find a church
         </button>
         <button onClick={() => go('bible')}>Read the Bible</button>
         <button className={page === 'pricing' ? 'active' : ''} onClick={() => go('pricing')}>
@@ -404,24 +404,23 @@ function Landing({ go, login }: { go: (p: Page) => void; login: () => void }) {
     <main>
       <section className="hero">
         <div className="hero-copy">
+          <p className="eyebrow">A Christian community app for South Africa</p>
           <h1>
             Faith is best lived
             <br />
             in good company.
           </h1>
           <p className="lede">
-            Share what God means to you, diligently read Scripture, and stay connected to the people
-            and church you are a part of.
+            Share your testimony, read Scripture and stay connected to your church, all in one calm
+            place.
           </p>
           <div className="button-row">
             <Button onClick={login}>Join free</Button>
             <Button variant="secondary" onClick={() => go('discover')}>
-              Explore public stories
+              Find a church near you
             </Button>
           </div>
-          <p className="fine">
-            Free to join. Reading testimonies and public forums is always open.
-          </p>
+          <p className="fine">Free to join. Reading testimonies is always open.</p>
         </div>
         <div className="hero-visual">
           <Image
@@ -439,33 +438,21 @@ function Landing({ go, login }: { go: (p: Page) => void; login: () => void }) {
         </div>
       </section>
 
-      <section className="editorial-strip">
-        <p className="eyebrow">From the community</p>
-        <div className="feature-grid">
-          <article className="feature-story">
-            <span className="section-no">01</span>
-            <div>
-              <p className="overline">Testimony · 5 min read</p>
-              <h2>“I asked for a sign. What I received was a person who stayed.”</h2>
-              <p>
-                After two difficult years, Anna found steady hope in the Tuesday prayer circle at
-                her neighborhood church.
-              </p>
-              <button onClick={() => go('discover')} className="underlink">
-                Read Anna’s testimony
-              </button>
-            </div>
+      <section className="what-is">
+        <p className="eyebrow">What is Gathered?</p>
+        <h2>One place for testimony, Scripture and church life.</h2>
+        <div className="what-grid">
+          <article>
+            <h3>Share</h3>
+            <p>Tell what God has done in your life, and read stories from other believers.</p>
           </article>
-          <article className="feature-list">
-            <p className="overline">This week</p>
-            <h3>A gentler rhythm for Scripture</h3>
-            <p>
-              Begin the seven-day “Psalms for anxious days” reading plan, with a short reflection
-              each morning.
-            </p>
-            <button onClick={login} className="underlink">
-              Start the free plan
-            </button>
+          <article>
+            <h3>Read</h3>
+            <p>Follow Scripture with a simple Bible reader, saved verses and reading plans.</p>
+          </article>
+          <article>
+            <h3>Connect</h3>
+            <p>Find a church near you and join its private group for prayer and fellowship.</p>
           </article>
         </div>
       </section>
@@ -481,8 +468,8 @@ function Landing({ go, login }: { go: (p: Page) => void; login: () => void }) {
         </div>
         <div>
           <p>
-            Connect with your fellowship, welcome visitors through a public page, gather prayer
-            requests, and give every joined member full Premium access.
+            Connect with your fellowship, welcome visitors through a public page and give every
+            joined member full Premium access.
           </p>
           <button onClick={() => go('pricing')} className="underlink light">
             See church plans and pricing
@@ -508,13 +495,14 @@ function Discover({
   const [followed, setFollowed] = useState(false)
   const [query, setQuery] = useState('')
   const [topic, setTopic] = useState('All')
-  const [discoverView, setDiscoverView] = useState<'posts' | 'churches'>('posts')
+  const [discoverView, setDiscoverView] = useState<'posts' | 'churches'>('churches')
   const [place, setPlace] = useState('')
   const [resolvedPlace, setResolvedPlace] = useState('')
   const [searchCoords, setSearchCoords] = useState<{ lat: number; lon: number } | null>(null)
   const [distance, setDistance] = useState('10')
   const [denomination, setDenomination] = useState('All')
   const [groupOnly, setGroupOnly] = useState(false)
+  const [moreFilters, setMoreFilters] = useState(false)
   const [saveArea, setSaveArea] = useState(false)
   const [churchSearch, setChurchSearch] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle')
   const [locationMessage, setLocationMessage] = useState('')
@@ -614,31 +602,33 @@ function Discover({
     <main className="page-width discover">
       <div className="page-heading">
         <div>
-          <p className="eyebrow">Public square</p>
-          <h1>Discover</h1>
-          <p>Stories, sermons, and welcome from verified churches.</p>
+          <p className="eyebrow">Discover</p>
+          <h1>Find a church near you</h1>
+          <p>Search the church directory, or read stories from the community.</p>
         </div>
-        <label className="search">
-          <span>Search</span>
-          <input
-            placeholder="Churches, videos, topics…"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-          />
-        </label>
+        {discoverView === 'posts' && (
+          <label className="search">
+            <span>Search</span>
+            <input
+              placeholder="Churches, videos, topics…"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+            />
+          </label>
+        )}
       </div>
       <div className="discover-view-tabs">
-        <button
-          className={discoverView === 'posts' ? 'active' : ''}
-          onClick={() => setDiscoverView('posts')}
-        >
-          Church posts
-        </button>
         <button
           className={discoverView === 'churches' ? 'active' : ''}
           onClick={() => setDiscoverView('churches')}
         >
-          Find a church near you
+          Church directory
+        </button>
+        <button
+          className={discoverView === 'posts' ? 'active' : ''}
+          onClick={() => setDiscoverView('posts')}
+        >
+          Community posts
         </button>
       </div>
       {discoverView === 'churches' ? (
@@ -646,8 +636,8 @@ function Discover({
           <div className="finder-intro">
             <div>
               <p className="eyebrow">Church directory</p>
-              <h2>Find a church near you</h2>
-              <p>Search nearby congregations and see which ones already gather here.</p>
+              <h2>Search by location</h2>
+              <p>See nearby congregations and which ones already gather here.</p>
             </div>
             <div className="location-action">
               <p>We use your location only to show churches near you.</p>
@@ -701,29 +691,40 @@ function Discover({
                 <option value="25">Within 25 km</option>
               </select>
             </label>
-            <label>
-              Denomination
-              <select
-                value={denomination}
-                onChange={(event) => setDenomination(event.target.value)}
-              >
-                <option>All</option>
-                <option>Anglican</option>
-                <option>Baptist</option>
-                <option>Catholic</option>
-                <option>Methodist</option>
-                <option>Non-denominational</option>
-                <option>Evangelical</option>
-              </select>
-            </label>
-            <label className="check group-filter">
-              <input
-                type="checkbox"
-                checked={groupOnly}
-                onChange={(event) => setGroupOnly(event.target.checked)}
-              />
-              Has a Gathered group
-            </label>
+            <button
+              type="button"
+              className="underlink more-filters"
+              onClick={() => setMoreFilters(!moreFilters)}
+            >
+              {moreFilters ? 'Fewer filters' : 'More filters'}
+            </button>
+            {moreFilters && (
+              <>
+                <label>
+                  Denomination
+                  <select
+                    value={denomination}
+                    onChange={(event) => setDenomination(event.target.value)}
+                  >
+                    <option>All</option>
+                    <option>Anglican</option>
+                    <option>Baptist</option>
+                    <option>Catholic</option>
+                    <option>Methodist</option>
+                    <option>Non-denominational</option>
+                    <option>Evangelical</option>
+                  </select>
+                </label>
+                <label className="check group-filter">
+                  <input
+                    type="checkbox"
+                    checked={groupOnly}
+                    onChange={(event) => setGroupOnly(event.target.checked)}
+                  />
+                  Has a Gathered group
+                </label>
+              </>
+            )}
           </div>
           {churchSearch === 'loading' ? (
             <div className="finder-loading" aria-live="polite">
@@ -870,14 +871,8 @@ function Discover({
                 {x}
               </button>
             ))}
-            <span className="filter-spacer" />
-            <button onClick={() => setTopic(topic === 'All' ? 'Sermons' : 'All')}>
-              Topic: {topic}
-            </button>
-            <button onClick={() => setTab('Popular')}>English</button>
-            <button onClick={() => setTab('Nearby')}>Within 50 miles</button>
           </div>
-          <div className="feed-layout">
+          <div className="feed-layout single">
             <div className="feed">
               {visiblePosts.map((post, i) => (
                 <article className="post-card" key={post.title}>
@@ -926,22 +921,6 @@ function Discover({
                 </div>
               )}
             </div>
-            <aside className="discover-aside">
-              <p className="overline">Church near you</p>
-              <div className="avatar large">HC</div>
-              <h3>Hope Community</h3>
-              <p>
-                Sunday services at 9:00 & 11:00
-                <br />
-                2.4 miles away
-              </p>
-              <Button variant="secondary" onClick={() => go('church')}>
-                Visit this church
-              </Button>
-              <p className="privacy-note">
-                Public pages never show member lists or members-only posts.
-              </p>
-            </aside>
           </div>
         </>
       )}
@@ -975,6 +954,7 @@ function Pricing({
 }) {
   const { fmt, prices } = useCurrency()
   const [memberInput, setMemberInput] = useState('100')
+  const [showCalculator, setShowCalculator] = useState(false)
   const members = Math.max(1, Math.floor(Number(memberInput) || 1))
   const total = churchMonthly(members, prices)
   const annualTotal = total === null ? null : total * 10
@@ -983,11 +963,6 @@ function Pricing({
   const changeMembers = (next: number) => setMemberInput(String(Math.max(1, Math.floor(next))))
   return (
     <main className="page-width pricing">
-      <div className="offer-banner">
-        <strong>Launch offer</strong>
-        <span>20% off your first year with WELCOME20</span>
-        <button onClick={() => go('checkout')}>Use offer</button>
-      </div>
       <div className="pricing-heading">
         <p className="eyebrow">Plans for people and churches</p>
         <h1>Simple, honest pricing.</h1>
@@ -1007,7 +982,6 @@ function Pricing({
             <li>Read every testimony and forum</li>
             <li>3 written testimonies each month</li>
             <li>2 Bible translations and 10 saved verses</li>
-            <li>Starter reading plan and library previews</li>
           </ul>
           <Button variant="secondary" onClick={() => openAction('account')}>
             Create free account
@@ -1031,7 +1005,6 @@ function Pricing({
           <ul>
             <li>Unlimited testimonies and 2 GB uploads</li>
             <li>All Bible translations, notes and collections</li>
-            <li>Full library, devotionals and reading plans</li>
             <li>Private journal and prayer reminders</li>
           </ul>
           <Button onClick={() => go('checkout')}>
@@ -1039,7 +1012,11 @@ function Pricing({
           </Button>
         </article>
       </div>
-      <section className="church-pricing">
+      <p className="promo-line">
+        Launch offer: 20% off your first year with code <strong>WELCOME20</strong>
+        <button onClick={() => go('checkout')}>Use offer</button>
+      </p>
+      <section className={`church-pricing ${showCalculator ? '' : 'single'}`}>
         <div className="church-price-copy">
           <p className="eyebrow">Church plan</p>
           <h2>Premium for every joined member.</h2>
@@ -1073,106 +1050,83 @@ function Pricing({
             </tbody>
           </table>
           <p className="fine">
-            {fmt(prices.churchMin)} monthly minimum · Annual billing includes 2 months free.
+            {fmt(prices.churchMin)} monthly minimum · 30-day free trial · Annual billing includes 2
+            months free.
           </p>
+          {!showCalculator && (
+            <button className="underlink light" onClick={() => setShowCalculator(true)}>
+              Calculate for your church
+            </button>
+          )}
         </div>
-        <div className="calculator">
-          <Pill tone="green">30-day free trial</Pill>
-          <h3>Estimate your church’s cost</h3>
-          <label>
-            Members
-            <span className="number-stepper">
-              <button
-                type="button"
-                onClick={() => changeMembers(members - 1)}
-                disabled={members <= 1}
-                aria-label="Remove one member"
-              >
-                −
-              </button>
-              <input
-                type="number"
-                min="1"
-                step="1"
-                inputMode="numeric"
-                value={memberInput}
-                onChange={(e) => {
-                  const value = e.target.value
-                  if (value === '' || /^\d+$/.test(value)) setMemberInput(value)
-                }}
-                onBlur={() => changeMembers(members)}
-                aria-describedby="member-help"
-              />
-              <button
-                type="button"
-                onClick={() => changeMembers(members + 1)}
-                aria-label="Add one member"
-              >
-                +
-              </button>
-            </span>
-            <small id="member-help">Enter any whole number from 1 upward.</small>
-          </label>
-          {members === 51 && (
-            <div className="inline-notice">
-              You’ve entered the next bracket. Member 51 costs {fmt(prices.tier2)}, not{' '}
-              {fmt(prices.tier1)}.
-            </div>
-          )}
-          {members <= 500 && (
-            <>
-              <div className="calc-line">
-                <span>
-                  First {Math.min(members, 50)} at {fmt(prices.tier1)}
-                </span>
-                <strong>{fmt(Math.min(members, 50) * prices.tier1)}</strong>
+        {showCalculator && (
+          <div className="calculator">
+            <h3>Estimate your church’s cost</h3>
+            <label>
+              Members
+              <span className="number-stepper">
+                <button
+                  type="button"
+                  onClick={() => changeMembers(members - 1)}
+                  disabled={members <= 1}
+                  aria-label="Remove one member"
+                >
+                  −
+                </button>
+                <input
+                  type="number"
+                  min="1"
+                  step="1"
+                  inputMode="numeric"
+                  value={memberInput}
+                  onChange={(e) => {
+                    const value = e.target.value
+                    if (value === '' || /^\d+$/.test(value)) setMemberInput(value)
+                  }}
+                  onBlur={() => changeMembers(members)}
+                  aria-describedby="member-help"
+                />
+                <button
+                  type="button"
+                  onClick={() => changeMembers(members + 1)}
+                  aria-label="Add one member"
+                >
+                  +
+                </button>
+              </span>
+              <small id="member-help">Enter any whole number from 1 upward.</small>
+            </label>
+            {members <= 50 && members * prices.tier1 < prices.churchMin && (
+              <p className="warning-text">
+                Your member rate is {fmt(members * prices.tier1)}; the {fmt(prices.churchMin)}{' '}
+                monthly minimum applies.
+              </p>
+            )}
+            {total === null ? (
+              <div className="quote-state">
+                <strong>Contact us for a quote</strong>
+                <p>
+                  For groups above 500 members, we’ll prepare pricing around your church’s needs.
+                </p>
               </div>
-              {members > 50 && (
-                <div className="calc-line">
-                  <span>
-                    Next {Math.min(members - 50, 150)} at {fmt(prices.tier2)}
-                  </span>
-                  <strong>{fmt(Math.min(members - 50, 150) * prices.tier2)}</strong>
+            ) : (
+              <div className="estimate-totals">
+                <div>
+                  <span>Monthly total</span>
+                  <strong>{fmt(total)}</strong>
                 </div>
-              )}
-              {members > 200 && (
-                <div className="calc-line">
-                  <span>
-                    Next {members - 200} at {fmt(prices.tier3)}
-                  </span>
-                  <strong>{fmt((members - 200) * prices.tier3)}</strong>
+                <div className={billing === 'annual' ? 'chosen' : ''}>
+                  <span>Annual total</span>
+                  <strong>{fmt(annualTotal!)}</strong>
+                  <small>Save {fmt(annualSaving!)}</small>
                 </div>
-              )}
-            </>
-          )}
-          {members <= 50 && members * prices.tier1 < prices.churchMin && (
-            <p className="warning-text">
-              Your member rate is {fmt(members * prices.tier1)}; the {fmt(prices.churchMin)} monthly
-              minimum applies.
-            </p>
-          )}
-          {total === null ? (
-            <div className="quote-state">
-              <strong>Contact us for a quote</strong>
-              <p>For groups above 500 members, we’ll prepare pricing around your church’s needs.</p>
-            </div>
-          ) : (
-            <div className="estimate-totals">
-              <div>
-                <span>Monthly total</span>
-                <strong>{fmt(total)}</strong>
               </div>
-              <div className={billing === 'annual' ? 'chosen' : ''}>
-                <span>Annual total</span>
-                <strong>{fmt(annualTotal!)}</strong>
-                <small>Save {fmt(annualSaving!)}</small>
-              </div>
-            </div>
-          )}
-          <Button onClick={() => openAction('group')}>
-            {total === null ? 'Request a quote' : 'Start church trial'}
-          </Button>
-        </div>
+            )}
+            <Button onClick={() => openAction('group')}>
+              {total === null ? 'Request a quote' : 'Start church trial'}
+            </Button>
+          </div>
+        )}
       </section>
     </main>
   )
@@ -1403,7 +1357,6 @@ function Home({
   userName: string
 }) {
   const [saved, setSaved] = useState(8)
-  const [prayed, setPrayed] = useState(false)
   const [liked, setLiked] = useState<number[]>([])
   const now = new Date()
   const hour = now.getHours()
@@ -1426,29 +1379,21 @@ function Home({
         </div>
         <Button onClick={() => openAction('testimony')}>Share a testimony</Button>
       </div>
-      <section className="daily-verse">
+      <section className="daily-verse simple">
         <div>
           <p className="overline">Verse for today · Romans 12:12</p>
           <blockquote>“Be joyful in hope, patient in affliction, faithful in prayer.”</blockquote>
           <div className="button-row">
             <button onClick={() => setSaved(Math.min(10, saved + 1))}>Save verse</button>
-            <button onClick={() => openAction('share')}>Make a verse card</button>
             <button onClick={() => go('bible')}>Read chapter</button>
           </div>
-        </div>
-        <div className="save-limit">
-          <span>{saved} of 10 saved verses used</span>
-          <Meter value={saved * 10} warning={saved >= 8} />
-          {saved === 10 ? (
-            <>
-              <strong>Your free save list is full.</strong>
-              <p>
-                You can still read and highlight Scripture. Upgrade for unlimited saves and folders.
-              </p>
-              <Button onClick={() => go('pricing')}>See Premium</Button>
-            </>
-          ) : (
-            <p>{10 - saved} saves remain on your free plan.</p>
+          {saved >= 8 && (
+            <p className="fine">
+              {saved === 10 ? 'Your free save list is full.' : `${saved} of 10 free saves used.`}{' '}
+              <button onClick={() => go('pricing')} className="underlink">
+                See Premium
+              </button>
+            </p>
           )}
         </div>
       </section>
@@ -1498,27 +1443,13 @@ function Home({
         </section>
         <aside className="right-rail">
           <div className="progress-card">
-            <p className="overline">Starter reading plan</p>
+            <p className="overline">Today’s reading plan</p>
             <h3>Psalms for anxious days</h3>
             <p>Day 3 of 7 · Psalm 46</p>
             <Meter value={43} />
             <Button variant="secondary" onClick={() => go('bible')}>
               Continue reading
             </Button>
-          </div>
-          <div className="prayer-card">
-            <p className="overline">Prayer wall</p>
-            <h3>“Please pray for my mother’s appointment tomorrow.”</h3>
-            <p>Shared by Daniel · 23 people prayed</p>
-            <button onClick={() => setPrayed(true)}>
-              {prayed ? 'Prayer recorded' : 'I prayed'}
-            </button>
-          </div>
-          <div className="locked-card">
-            <Pill tone="gold">Premium</Pill>
-            <h3>Your private prayer list</h3>
-            <p>Add reminders and keep track of answered prayers.</p>
-            <button onClick={() => go('pricing')}>See what’s included</button>
           </div>
         </aside>
       </div>
@@ -1732,14 +1663,14 @@ function Admin({ openAction }: { openAction: (a: Action) => void }) {
         </div>
         <Button onClick={() => openAction('join')}>Invite members</Button>
       </div>
-      <div className="admin-stats">
+      <div className="admin-stats three">
         <div>
           <span>Joined members</span>
           <strong>{members}</strong>
           <small>3 pending requests</small>
         </div>
         <div>
-          <span>Current monthly estimate</span>
+          <span>Monthly estimate</span>
           <strong>{fmt(monthly)}</strong>
           <small>Next member adds {fmt(nextMemberRate)}</small>
         </div>
@@ -1749,12 +1680,11 @@ function Admin({ openAction }: { openAction: (a: Action) => void }) {
             {storage} GB <i>of {storageTotal} GB</i>
           </strong>
           <Meter value={storagePercent} warning={storage >= 100} />
-          <small>Direct uploads only</small>
-        </div>
-        <div>
-          <span>Views this month</span>
-          <strong>8,412</strong>
-          <small>↑ 12% from last month</small>
+          <small>
+            <button className="stat-link" onClick={() => openAction('account')}>
+              Add more storage
+            </button>
+          </small>
         </div>
       </div>
       <div className="admin-grid">
@@ -1809,19 +1739,8 @@ function Admin({ openAction }: { openAction: (a: Action) => void }) {
             <button onClick={() => openAction('group-forum')}>
               Create announcement <span>→</span>
             </button>
-            <button onClick={() => openAction('group')}>
-              Add an event <span>→</span>
-            </button>
             <button onClick={() => openAction('join')}>
               Review 3 join requests <span>→</span>
-            </button>
-          </div>
-          <div className="admin-card">
-            <p className="overline">Storage</p>
-            <h3>{storagePercent}% of storage used</h3>
-            <p>Video 51 GB · Audio 18 GB · Images 9 GB</p>
-            <button onClick={() => openAction('account')}>
-              Add more storage <span>→</span>
             </button>
           </div>
         </aside>
@@ -2539,11 +2458,13 @@ function ActionPanel({
 export default function App({
   directoryChurches,
   initialCurrency,
+  initialPage = 'landing',
 }: {
   directoryChurches: DirectoryChurch[]
   initialCurrency: CurrencyCode
+  initialPage?: Page
 }) {
-  const [page, setPage] = useState<Page>('landing')
+  const [page, setPage] = useState<Page>(initialPage)
   const [user, setUser] = useState<User | null>(null)
   const [premium, setPremium] = useState(false)
   const [billing, setBilling] = useState<Billing>('annual')
@@ -2579,14 +2500,14 @@ export default function App({
           setShowLogin('reset')
         } else {
           setAuthNotice('Your email is confirmed. Welcome to Gathered.')
-          setPage('home')
+          setPage((current) => (current === 'landing' ? 'home' : current))
         }
         return
       }
       const saved = await restoreSession()
       if (!cancelled && saved) {
         setUser({ name: saved.user.name, email: saved.user.email })
-        setPage('home')
+        setPage((current) => (current === 'landing' ? 'home' : current))
       }
     }
     void run()
@@ -2604,8 +2525,18 @@ export default function App({
     }
   }
 
+  // Public pages get their own web address so they can be shared and found in search.
+  const publicPaths: Partial<Record<Page, string>> = {
+    landing: '/',
+    pricing: '/pricing',
+    discover: '/discover',
+  }
   const go = (p: Page) => {
     setPage(p)
+    const path = publicPaths[p]
+    if (path && window.location.pathname !== path) {
+      window.history.pushState(null, '', path)
+    }
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
   const login = () => setShowLogin('login')

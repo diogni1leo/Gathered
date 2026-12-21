@@ -1,7 +1,7 @@
 // Talks to Supabase Auth over its REST API using fetch, so no extra packages are needed.
 // Needs these two environment variables in Vercel (then redeploy):
-//   NEXT_PUBLIC_SUPABASE_URL       e.g. https://abcdxyz.supabase.co
-//   NEXT_PUBLIC_SUPABASE_ANON_KEY  the project's anon / publishable key
+//  https://rqvcidnvdejqbzaoongw.supabase.co
+//  sb_publishable_d2wEhWqIsLuxvNhCydGPXA_SXcaA3Q4
 
 export type AuthUser = { id: string; email: string; name: string }
 
